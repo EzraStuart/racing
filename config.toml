@@ -1,0 +1,52 @@
+# Kalshi recorder config. No secrets here - credentials live in .envs/ (see recorder/auth.py).
+
+env = "prod"       # "prod" | "demo"
+mode = "ws"        # "ws": WebSocket feed, needs an API key (Kalshi account)
+                   # "rest_only": Plan B, no key - polls public REST for trades and order books
+
+[recording]
+# Series whose open markets get full order books (WS orderbook_delta, or REST polling in
+# rest_only mode). Trades, ticker and lifecycle are recorded for ALL markets regardless.
+# Example: ["KXBTC15M", "KXETH15M"]
+orderbook_series = []
+orderbook_chunk_size = 50          # markets per orderbook_delta subscription (limits seq-gap blast radius)
+all_market_channels = ["trade", "ticker", "market_lifecycle_v2"]
+# Multivariate "combo" markets: 60k+ open at any time, mostly user-generated parlays.
+# Excluded from REST market scans unless true. (WS lifecycle still reports them.)
+include_mve = false
+
+[ws]
+silence_timeout_s = 120            # no frames for this long => treat connection as dead
+backoff_start_s = 5
+backoff_max_s = 60
+maintenance_interval_s = 30        # re-read subscriptions.json, retry failed channels
+heartbeat_interval_s = 30
+
+[poller]
+# Basic tier: 200 read tokens/s at 10 tokens/request = 20 req/s. Use half.
+rate_limit_rps = 20
+rate_limit_fraction = 0.5
+discovery_interval_s = 300         # orderbook markets for orderbook_series -> subscriptions.json
+incremental_interval_s = 300       # markets updated since last poll (min_updated_ts)
+full_scan_interval_s = 86400       # all open markets + events + series (~250 MB raw per scan)
+settlements_interval_s = 900       # settled markets = labels; live endpoint drops them after the historical cutoff
+backfill_interval_s = 60           # REST trades for each WS gap in gaps.ndjson
+book_sample_interval_s = 600       # ws mode: REST order books for replay_check ground truth
+book_sample_size = 20
+rest_only_book_interval_s = 10     # rest_only mode: poll every orderbook market this often
+rest_only_trades_interval_s = 30   # rest_only mode: poll all trades this often
+heartbeat_interval_s = 30
+
+[health]
+heartbeat_stale_s = 90
+max_reconnects_10min = 5
+disk_alert_pct = 80
+clock_offset_alert_ms = 50
+alert_dedupe_s = 3600
+
+[alerts]
+# "log": journal only. "ntfy": POST to ntfy_url. "command": run `command` with the alert on stdin
+# (e.g. "mail -s 'kalshi recorder' you@example.com").
+method = "log"
+ntfy_url = ""
+command = ""

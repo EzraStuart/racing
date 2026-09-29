@@ -1,0 +1,10 @@
+[Unit]
+Description=Kalshi recorder health check
+
+[Service]
+Type=oneshot
+User=KALSHI_USER
+WorkingDirectory=/opt/kalshi
+ExecStart=/opt/kalshi/.venv/bin/python -m scripts.healthcheck
+# Exit 1 just means "problems found" (already alerted); don't mark the unit failed for it.
+SuccessExitStatus=1

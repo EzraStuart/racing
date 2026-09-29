@@ -1,0 +1,19 @@
+# Kalshi REST poller. Replace KALSHI_USER and /opt/kalshi as for kalshi-ws.service.
+[Unit]
+Description=Kalshi REST poller
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+[Service]
+User=KALSHI_USER
+WorkingDirectory=/opt/kalshi
+ExecStart=/opt/kalshi/.venv/bin/python -m recorder.rest_poller
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+# A page request can take up to 30s plus retry backoff before the stop flag is seen.
+TimeoutStopSec=90
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

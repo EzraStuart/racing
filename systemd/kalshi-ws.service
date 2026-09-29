@@ -1,0 +1,21 @@
+# Kalshi WebSocket recorder. Install: see README section in plan.md ("Deploying").
+# Replace KALSHI_USER and /opt/kalshi with the server user and checkout path.
+[Unit]
+Description=Kalshi WebSocket recorder
+After=network-online.target time-sync.target
+Wants=network-online.target
+
+[Service]
+User=KALSHI_USER
+WorkingDirectory=/opt/kalshi
+ExecStart=/opt/kalshi/.venv/bin/python -m recorder.ws_recorder
+Restart=always
+RestartSec=5
+# Exit 78 = config error (wrong mode, missing/unsafe key): don't restart-loop on it.
+RestartPreventExitStatus=78
+KillSignal=SIGTERM
+TimeoutStopSec=15
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

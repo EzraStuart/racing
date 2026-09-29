@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up closed Kalshi raw day files off the box
+
+[Service]
+Type=oneshot
+User=KALSHI_USER
+WorkingDirectory=/opt/kalshi
+# Set the rsync target, e.g. user@backup-host:/srv/kalshi-raw/
+Environment=BACKUP_TARGET=CHANGE_ME
+ExecStart=/opt/kalshi/scripts/backup.sh
