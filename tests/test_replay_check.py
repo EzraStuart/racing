@@ -63,3 +63,21 @@ def test_disconnect_invalidates_books(tmp_path):
                rest_sample(T0 + 10 * S, "A", [["0.4", "1"]], [])]
     out = run(write(tmp_path / "ws", ws), write(tmp_path / "rest", samples), tmp_path / "gaps.ndjson")
     assert out["results"] == {"match": 1, "no_book": 1}
+
+
+def test_ok_replies_advance_the_sequence(tmp_path):
+    # recon.md: seq is also carried by ok messages, e.g. the reply to delete_markets when a
+    # market closes. The recorder counts it, so the rebuild must too, or it sees a false gap.
+    def delta(seq, t):
+        return (t, json.dumps(ws_msg("orderbook_delta", 1, seq, {
+            "market_ticker": "A", "price_dollars": "0.40", "delta_fp": "-1", "side": "yes"})))
+    ws = [
+        (T0, json.dumps(ws_msg("orderbook_snapshot", 1, 1, {"market_ticker": "A", "yes_dollars_fp": [["0.40", "10"]]}))),
+        delta(2, T0 + 1 * S),
+        (T0 + 2 * S, json.dumps({"id": 9, "type": "ok", "sid": 1, "seq": 3})),
+        delta(4, T0 + 3 * S),
+    ]
+    samples = [rest_sample(T0 + 30 * S, "A", [["0.40", "8"]], [])]  # 10 - 1 - 1
+    out = run(write(tmp_path / "ws", ws), write(tmp_path / "rest", samples), tmp_path / "gaps.ndjson")
+    assert out["seq_gaps_seen"] == 0
+    assert out["results"] == {"match": 1}

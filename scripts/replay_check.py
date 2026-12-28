@@ -60,16 +60,19 @@ class Books:
         except ValueError:
             return None
         mtype = msg.get("type")
-        if mtype not in ("orderbook_snapshot", "orderbook_delta"):
-            return None
-        sid, seq, body = msg.get("sid"), msg.get("seq"), msg.get("msg") or {}
-        ticker = body.get("market_ticker")
+        sid, seq = msg.get("sid"), msg.get("seq")
         if sid is not None and seq is not None:
+            # Every message carrying seq advances it, ok replies included (as in ws_recorder).
+            # Only a delta can reveal a gap: a snapshot or ok may restart the sequence.
             last = self.last_seq.get(sid)
             if last is not None and seq != last + 1 and mtype == "orderbook_delta":
                 self.seq_gaps += 1
                 self.invalidate(self.sid_tickers[sid])  # can't know which market lost data
             self.last_seq[sid] = seq
+        if mtype not in ("orderbook_snapshot", "orderbook_delta"):
+            return None
+        body = msg.get("msg") or {}
+        ticker = body.get("market_ticker")
         if sid is not None and ticker:
             self.sid_tickers[sid].add(ticker)
 
