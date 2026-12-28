@@ -250,7 +250,12 @@ class Recorder:
         cmd, action = info.get("cmd"), info.get("action")
         tickers = set(info.get("tickers") or [])
         if code == ERR_MARKET_LIMIT and tickers:
-            self.chunk_size = max(1, len(tickers) // 2)
+            attempted = len(tickers)
+            if cmd == "update_subscription" and action == "add_markets":
+                sub = self.sids.get(info["sid"])
+                if sub:  # the limit is on the whole subscription, not on the add
+                    attempted = len(sub["tickers"] | tickers)
+            self.chunk_size = max(1, attempted // 2)
             log(f"[ws] per-subscription market limit hit; chunk size now {self.chunk_size}")
 
         if cmd == "update_subscription" and action == "get_snapshot":
