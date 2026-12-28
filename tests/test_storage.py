@@ -77,3 +77,21 @@ def test_damaged_file_stops_with_a_warning_not_an_exception(tmp_path, capsys):
     rows = list(read_lines(path))
     assert rows == [(1, '{"a":1}'), (2, '{"b":2}')][:len(rows)]  # a clean prefix, never garbage
     assert str(path) in capsys.readouterr().err
+
+
+def test_roll_closes_a_past_days_file_without_waiting_for_a_write(tmp_path, is_complete_gzip):
+    f = DayFile(tmp_path)
+    f.write(DAY1_END, '{"a":1}')
+    [path] = tmp_path.iterdir()
+    assert not is_complete_gzip(path)
+    f.roll(now_ns=DAY2)
+    assert is_complete_gzip(path)
+
+
+def test_roll_keeps_todays_file_open(tmp_path):
+    f = DayFile(tmp_path)
+    f.write(DAY2, '{"a":1}')
+    f.roll(now_ns=DAY2 + 1)
+    f.write(DAY2 + 2, '{"a":2}')
+    f.close()
+    assert len(list(tmp_path.iterdir())) == 1  # no new segment per heartbeat

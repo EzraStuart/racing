@@ -162,3 +162,20 @@ async def test_stop_closes_files_cleanly(make_cfg):
     with gzip.open(sent_file, "rt") as f:
         assert json.loads(f.read().splitlines()[0].partition("\t")[2])["cmd"] == "subscribe"
     assert gaps(cfg) == []
+
+
+async def test_files_from_a_past_day_are_closed_while_the_recorder_runs(make_cfg, is_complete_gzip):
+    # Low-traffic streams (ws_sent) may see no write after midnight for hours; yesterday's
+    # file must still be finished before the 01:30 backup copies it.
+    cfg = fast_cfg(make_cfg, "ws://127.0.0.1:9")  # nothing listening: the recorder keeps retrying
+    rec = Recorder(cfg, StubSigner())
+    past = 1790812799 * 10**9  # 2026-09-30
+    rec.day.write(past, "{}")
+    rec.sent_day.write(past, "{}")
+    files = sorted((cfg["data_dir"] / "raw").glob("*/*.ndjson.gz"))
+    task = asyncio.create_task(rec.run())
+    try:
+        await wait_until(lambda: all(is_complete_gzip(p) for p in files), timeout=2)
+    finally:
+        rec.stop.set()
+        await asyncio.wait_for(task, 5)

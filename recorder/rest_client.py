@@ -105,6 +105,11 @@ class RestClient:
                 return
             params["cursor"] = cursor
 
+    def roll(self, now_ns: int | None = None) -> None:
+        """Close any stream's file whose UTC day is over (see DayFile.roll)."""
+        for f in self._files.values():
+            f.roll(now_ns)
+
     def close(self) -> None:
         for f in self._files.values():
             f.close()

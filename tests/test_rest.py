@@ -113,3 +113,14 @@ def test_orderbooks_use_repeated_tickers_param(make_cfg):
     Poller(cfg, c).book_poll()
     assert [len(p["tickers"]) for _, p in c.session.calls] == [100, 50]
     assert isinstance(c.session.calls[0][1]["tickers"], list)
+
+
+def test_poller_loop_closes_rest_files_from_a_past_day(make_cfg, is_complete_gzip):
+    cfg = make_cfg()
+    c = client(cfg, lambda path, p: (200, {"cursor": ""}))
+    # A stream no task writes in this run (backfill only writes after a WS gap).
+    c._record("trades_backfill", 1790812799 * 10**9, {"status": 200}, "{}")  # 2026-09-30
+    stop = []
+    Poller(cfg, c, sleep=stop.append).run(lambda: bool(stop))  # one pass of the loop
+    [path] = (cfg["data_dir"] / "raw" / "rest" / "trades_backfill").iterdir()
+    assert is_complete_gzip(path)

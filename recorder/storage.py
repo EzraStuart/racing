@@ -18,6 +18,7 @@ read_lines stops cleanly at that point.
 """
 import gzip
 import sys
+import time
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path
@@ -55,6 +56,13 @@ class DayFile:
             text = text.replace("\r", " ").replace("\n", " ")
         self._fh.write(f"{recv_ns}\t{text}\n")
         self._fh.flush()  # per-message flush for v1; measure the cost in the soak before changing
+
+    def roll(self, now_ns: int | None = None) -> None:
+        """Close the file once its UTC day is over. A stream that sees no write after
+        midnight would otherwise keep yesterday's file open, unfinished, for hours."""
+        now_ns = time.time_ns() if now_ns is None else now_ns
+        if self._fh and utc_date(now_ns) != self._date:
+            self.close()
 
     def close(self) -> None:
         if self._fh:

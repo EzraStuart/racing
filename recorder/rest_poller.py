@@ -45,10 +45,11 @@ class StopRequested(Exception):
 
 
 class Poller:
-    def __init__(self, cfg: dict, client: RestClient, clock=time.time):
+    def __init__(self, cfg: dict, client: RestClient, clock=time.time, sleep=time.sleep):
         self.cfg = cfg
         self.client = client
         self.clock = clock
+        self.sleep = sleep
         self.should_stop = lambda: False
         state = cfg["data_dir"] / "state"
         self.cursors_path = state / "poller_cursors.json"
@@ -204,10 +205,11 @@ class Poller:
         last_hb = 0.0
         while not should_stop():
             self.run_due()
+            self.client.roll()  # finish yesterday's files before the 01:30 backup
             if time.monotonic() - last_hb >= self.heartbeat_interval_s:
                 self.write_heartbeat()
                 last_hb = time.monotonic()
-            time.sleep(1)
+            self.sleep(1)
         self.write_heartbeat()
 
 

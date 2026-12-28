@@ -325,6 +325,8 @@ class Recorder:
 
     async def _heartbeat_loop(self) -> None:
         while True:
+            self.day.roll()
+            self.sent_day.roll()
             self.write_heartbeat()
             await asyncio.sleep(self.heartbeat_interval_s)
 
