@@ -40,9 +40,9 @@ kalshi/
   systemd/                kalshi-ws, kalshi-rest, kalshi-health(.timer), kalshi-backup(.timer)
   tests/                  pytest; the WS tests run against a fake local Kalshi server
   data/                   (gitignored)
-    raw/ws/<day>.ndjson.gz            every WS frame received
-    raw/ws_sent/<day>.ndjson.gz       every command we sent
-    raw/rest/<stream>/<day>.ndjson.gz every REST response (errors included)
+    raw/ws/<day>.<ns>.ndjson.gz            every WS frame received
+    raw/ws_sent/<day>.<ns>.ndjson.gz       every command we sent
+    raw/rest/<stream>/<day>.<ns>.ndjson.gz every REST response (errors included)
     state/  subscriptions.json  poller_cursors.json  *.heartbeat.json  alerts_sent.json
     gaps.ndjson  clock.ndjson
 ```
@@ -59,7 +59,9 @@ kalshi/
 - **subscriptions.json**: `{"generated_ns","series","orderbook_tickers"}`. The poller writes it and the WS recorder re-reads it every 30s. There is no all-markets list: `trade`/`ticker`/`market_lifecycle_v2` subscribe with no market list, which means all markets.
 - **clock.ndjson**: one line per healthcheck run, `{"ts_ns","offset_ms","ntp_synchronized"}`. It's there to tell later analysis how far to trust `recv_ns`.
 
-Day files can end in a truncated gzip member after a crash. `storage.read_lines` stops cleanly at that point, and any reader should do the same.
+- **Segment files**: each time a process opens a day it creates a new file, `<day>.<ns>.ndjson.gz`, where `<ns>` is the `recv_ns` of its first record. A process never appends to an existing file: a crash leaves the last gzip member unfinished, and appending after it made the rest of the day unreadable (fixed 2026-12-28). Names sort chronologically, so a day is `sorted(glob("<day>.*.ndjson.gz"))`.
+
+A segment can end in a truncated gzip member after a crash. `storage.read_lines` stops cleanly at that point, and any reader should do the same.
 
 ## Modes
 

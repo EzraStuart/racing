@@ -1,7 +1,7 @@
 """
 Kalshi WebSocket recorder (process 1 of 2).
 
-Every frame the server sends is written verbatim to data/raw/ws/<day>.ndjson.gz, prefixed
+Every frame the server sends is written verbatim to data/raw/ws/<day>.<ns>.ndjson.gz, prefixed
 with our own receive timestamp, BEFORE anything parses it. Commands we send go to
 data/raw/ws_sent/ so a replayer can see what we asked for.
 

@@ -2,7 +2,7 @@
 Kalshi REST client: signed (when a signer is given) GETs, a simple rate limiter,
 backoff on 429/5xx/network errors, and cursor pagination.
 
-Every response - errors included - is written raw to data/raw/rest/<stream>/<day>.ndjson.gz
+Every response - errors included - is written raw to data/raw/rest/<stream>/<day>.<ns>.ndjson.gz
 before the caller sees it, as:
 
     <recv_ns>\\t<request meta json>\\t<raw response body>

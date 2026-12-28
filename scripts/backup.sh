@@ -17,8 +17,8 @@ TODAY="$(date -u +%Y-%m-%d)"
 LIST="$(mktemp)"
 trap 'rm -f "$LIST"' EXIT
 
-# Paths relative to data/, excluding today's (open) files.
-(cd data && find raw -name '*.ndjson.gz' ! -name "${TODAY}.ndjson.gz" | sort) > "$LIST"
+# Paths relative to data/, excluding today's segments (<day>.<recv_ns>.ndjson.gz), which may be open.
+(cd data && find raw -name '*.ndjson.gz' ! -name "${TODAY}.*" | sort) > "$LIST"
 if [[ ! -s "$LIST" ]]; then
     echo "nothing to back up yet"
     exit 0
